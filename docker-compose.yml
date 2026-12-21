@@ -1,5 +1,6 @@
-# Por ahora solo la base de datos. En los próximos pasos se agregan backend y frontend.
-#   docker compose up -d db
+# Levanta todo con un comando:   docker compose up --build
+# Interfaz y API en http://localhost:3000  (API en /api)
+# Solo la base, para desarrollar:  docker compose up -d db
 services:
   db:
     image: postgres:16-alpine
@@ -16,6 +17,16 @@ services:
       interval: 3s
       timeout: 3s
       retries: 10
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://noshow:noshow@db:5432/noshow
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   datos_postgres:
