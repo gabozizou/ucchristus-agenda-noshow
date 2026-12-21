@@ -6,6 +6,9 @@ Herramienta para la secretaria de admisión de un centro médico ficticio. Le pe
 
 **Stack:** NestJS 12 + PostgreSQL 16 (API y reglas) · React 19 + Vite (interfaz) · Vitest (pruebas) · Docker.
 
+**Demo:** https://ucchristus-agenda-noshow.onrender.com
+> Plan gratuito de Render: si nadie la usa por 15 minutos se duerme, y la primera visita tarda unos 50 segundos en despertar. Usa "Reiniciar demo" para partir desde los datos originales.
+
 ---
 
 ## Cómo ejecutar
