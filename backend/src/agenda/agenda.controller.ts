@@ -24,6 +24,8 @@ import {
  *   PUT   /reloj                      avanzar la hora simulada
  *   GET   /agenda?fecha=AAAA-MM-DD    citas del día con riesgo y acciones permitidas
  *   PATCH /citas/:id/estado           cambiar estado (R1) y liberar cupo (R2)
+ *   GET   /recordatorios              citas pendientes de hoy y mañana, por riesgo de inasistencia
+ *   POST  /recordatorios/:citaId      marcar que ya se le recordó la cita
  *   GET   /cupos?estado=abierto       cupos liberados con candidato sugerido y motivo
  *   GET   /cupos/:id                  detalle de un cupo
  *   POST  /cupos/:id/ofertas          ofrecer el cupo a la siguiente persona (R3–R5)
@@ -53,6 +55,17 @@ export class AgendaController {
   @Patch('citas/:id/estado')
   cambiarEstado(@Param('id') id: string, @Body() dto: CambiarEstadoDto) {
     return this.servicio.cambiarEstadoCita(id, dto.estado);
+  }
+
+  @Get('recordatorios')
+  recordatorios() {
+    return this.servicio.recordatorios();
+  }
+
+  @Post('recordatorios/:citaId')
+  @HttpCode(200)
+  marcarRecordado(@Param('citaId') citaId: string) {
+    return this.servicio.marcarRecordado(citaId);
   }
 
   @Get('cupos')

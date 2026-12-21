@@ -194,7 +194,9 @@ describe('Cupos liberados y ofertas', () => {
       ofrecer('CUP-0068'),
       ofrecer('CUP-0068'),
     ]);
-    expect(resultados.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409]);
+    expect(resultados.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
     const { body } = await api().get('/api/cupos/CUP-0068');
     expect(body.ofertas).toHaveLength(1);
   });
@@ -216,6 +218,49 @@ describe('Cupos liberados y ofertas', () => {
       .put('/api/reloj')
       .send({ ahora: '2026-12-16 12:00' })
       .expect(409);
+  });
+});
+
+describe('Recordatorios priorizados', () => {
+  it('ordena por riesgo: PAC-052 (2 inasistencias, CA5) queda primero', async () => {
+    const { body } = await api().get('/api/recordatorios').expect(200);
+    expect(body.recordatorios[0]).toMatchObject({
+      nivel: 'alto',
+      inasistencias: ['2026-10-05', '2026-11-20'],
+      cita: { pacienteId: 'PAC-052', citaId: 'CIT-0049' },
+    });
+    const niveles = body.recordatorios.map((r: { nivel: string }) => r.nivel);
+    expect(niveles.indexOf('bajo')).toBeGreaterThan(
+      niveles.lastIndexOf('alto'),
+    );
+  });
+
+  it('marca como recordado una sola vez y lo muestra en la lista', async () => {
+    const { body: primero } = await api()
+      .post('/api/recordatorios/CIT-0049')
+      .expect(200);
+    expect(primero.recordadoEn).toBe('2026-12-16 12:00');
+    await reloj('2026-12-16 12:15');
+    const { body: segundo } = await api()
+      .post('/api/recordatorios/CIT-0049')
+      .expect(200);
+    expect(segundo.recordadoEn).toBe('2026-12-16 12:00'); // no se sobrescribe
+    const { body } = await api().get('/api/recordatorios');
+    expect(body.resumen.recordados).toBe(1);
+  });
+
+  it('no permite recordar una cita que ya no está pendiente', async () => {
+    await api().post('/api/recordatorios/CIT-0001').expect(409); // atendida
+  });
+
+  it('una cita cancelada sale de los recordatorios', async () => {
+    await cancelar('CIT-0049').expect(200);
+    const { body } = await api().get('/api/recordatorios');
+    expect(
+      body.recordatorios.some(
+        (r: { cita: { citaId: string } }) => r.cita.citaId === 'CIT-0049',
+      ),
+    ).toBe(false);
   });
 });
 

@@ -6,3 +6,4 @@ export * from './lista-espera.js';
 export * from './ofertas.js';
 export * from './box.js';
 export * from './riesgo.js';
+export * from './recordatorios.js';

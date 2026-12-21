@@ -15,6 +15,8 @@ import {
   explicarOrden,
   inasistenciasRecientes,
   pacientesEnRiesgo,
+  priorizarRecordatorios,
+  ESTADOS_POR_RECORDAR,
   registrarRespuesta,
   ReglaNegocioError,
   transicionesDesde,
@@ -120,6 +122,71 @@ export class AgendaServicio {
         },
         cupoLiberado: cupoId,
         mensaje: mensajeCambio(nuevoEstado, resultado.liberaCupo),
+      };
+    });
+  }
+
+  // Recordatorios priorizados ----------------------------------------------
+
+  /** Citas pendientes de hoy (desde la hora simulada) y de mañana, ordenadas por riesgo. */
+  async recordatorios() {
+    const { ahora, fechaReferencia } = await this.repo.leerConfiguracion();
+    const manana = sumarDias(ahora.slice(0, 10), 1);
+    const citas = await this.repo.citasEntre(ahora, manana);
+    const registros = await this.repo.inasistencias(
+      [...new Set(citas.map((c) => c.pacienteId))],
+      fechaReferencia,
+    );
+    const lista = priorizarRecordatorios(
+      citas,
+      registros,
+      fechaReferencia,
+      ahora,
+    );
+    const recordados = await this.repo.recordados(
+      lista.map((r) => r.cita.citaId),
+    );
+
+    return {
+      ahora,
+      hasta: manana,
+      resumen: {
+        total: lista.length,
+        alto: lista.filter((r) => r.nivel === 'alto').length,
+        medio: lista.filter((r) => r.nivel === 'medio').length,
+        recordados: recordados.size,
+      },
+      recordatorios: lista.map((r) => ({
+        ...r,
+        cita: {
+          ...r.cita,
+          accionesPermitidas: transicionesDesde(r.cita.estado).filter(
+            (e) => e === 'confirmada' || e === 'cancelada',
+          ),
+        },
+        recordadoEn: recordados.get(r.cita.citaId) ?? null,
+      })),
+    };
+  }
+
+  async marcarRecordado(citaId: string) {
+    return enTransaccion(this.repo.pool, async (tx) => {
+      const { ahora } = await this.repo.leerConfiguracion(tx);
+      const cita = await this.repo.citaParaActualizar(citaId, tx);
+      if (!cita) throw new NotFoundException(`No existe la cita ${citaId}`);
+      if (
+        !(ESTADOS_POR_RECORDAR as readonly string[]).includes(cita.estado) ||
+        aMinutos(cita.fechaHora) <= aMinutos(ahora)
+      ) {
+        throw new ReglaNegocioError(
+          'RECORDATORIO',
+          `La cita ${citaId} ya no está pendiente: no hay nada que recordar.`,
+        );
+      }
+      await this.repo.marcarRecordado(citaId, ahora, tx);
+      return {
+        citaId,
+        recordadoEn: (await this.repo.recordados([citaId], tx)).get(citaId),
       };
     });
   }
@@ -408,6 +475,12 @@ function cupoDesdeCita(cita: {
     profesionalId: cita.profesionalId,
     box: cita.box,
   };
+}
+
+/** "2026-12-16" + 1 → "2026-12-17", sin zona horaria. */
+function sumarDias(fecha: string, dias: number): string {
+  const [a, m, d] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
 }
 
 function mensajeCambio(estado: EstadoCita, liberaCupo: boolean): string {

@@ -46,3 +46,9 @@ PATCH {{api}}/citas/CIT-0001/estado
 Content-Type: application/json
 
 { "estado": "no_asistio" }
+
+### 11. Recordatorios priorizados (PAC-052 primero, prioridad alta)
+GET {{api}}/recordatorios
+
+### 12. Marcar que ya se le recordó la cita
+POST {{api}}/recordatorios/CIT-0049

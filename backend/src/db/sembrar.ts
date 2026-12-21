@@ -135,7 +135,7 @@ export async function sembrar(
 export async function reiniciar(pool: pg.Pool): Promise<void> {
   // TRUNCATE no dispara el trigger que protege las ofertas: es un reinicio
   // administrativo de la demo, no una operación de la secretaria.
-  await pool.query(`TRUNCATE ofertas, cupos_liberados, eventos_cita, citas, lista_espera,
+  await pool.query(`TRUNCATE recordatorios, ofertas, cupos_liberados, eventos_cita, citas, lista_espera,
     historial_asistencia, pacientes, especialidades, centros, configuracion RESTART IDENTITY CASCADE`);
   await sembrar(pool);
 }

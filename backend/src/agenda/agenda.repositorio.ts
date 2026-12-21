@@ -173,6 +173,45 @@ export class AgendaRepositorio {
     return rows;
   }
 
+  /** Citas desde una hora (excluida) hasta el final de un día (incluido): ventana de recordatorios. */
+  async citasEntre(
+    desde: string,
+    hastaDia: string,
+    db: Ejecutor = this.pool,
+  ): Promise<CitaConDetalle[]> {
+    const { rows } = await db.query<CitaConDetalle>(
+      `SELECT ${COLUMNAS_CITA} FROM citas c JOIN especialidades e ON e.codigo = c.especialidad_codigo
+       WHERE c.fecha_hora > $1 AND c.fecha_hora::date <= $2 ORDER BY c.fecha_hora, c.box`,
+      [desde, hastaDia],
+    );
+    return rows;
+  }
+
+  // Recordatorios ----------------------------------------------------------
+
+  async recordados(
+    citaIds: string[],
+    db: Ejecutor = this.pool,
+  ): Promise<Map<string, string>> {
+    if (citaIds.length === 0) return new Map();
+    const { rows } = await db.query<{ cita_id: string; recordado_en: string }>(
+      'SELECT cita_id, recordado_en FROM recordatorios WHERE cita_id = ANY($1)',
+      [citaIds],
+    );
+    return new Map(rows.map((r) => [r.cita_id, r.recordado_en]));
+  }
+
+  async marcarRecordado(
+    citaId: string,
+    ahora: string,
+    db: Ejecutor = this.pool,
+  ): Promise<void> {
+    await db.query(
+      'INSERT INTO recordatorios (cita_id, recordado_en) VALUES ($1, $2) ON CONFLICT (cita_id) DO NOTHING',
+      [citaId, ahora],
+    );
+  }
+
   // Asistencia (R7) --------------------------------------------------------
 
   /**
