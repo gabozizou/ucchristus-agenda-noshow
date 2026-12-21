@@ -38,9 +38,9 @@ npm run dev              # interfaz en http://localhost:5173
 ### Pruebas
 ```bash
 cd backend
-npm test                 # 56 pruebas de reglas (sin base de datos)
+npm test                 # 60 pruebas de reglas (sin base de datos)
 npm run test:db          # 8 pruebas de las protecciones en Postgres
-npm run test:e2e         # 13 pruebas de punta a punta contra la API
+npm run test:e2e         # 17 pruebas de punta a punta contra la API
 ```
 `test:db` y `test:e2e` necesitan la base levantada (`docker compose up -d db`) y la reinician antes de correr.
 
@@ -57,6 +57,8 @@ La demo usa el mismo `Dockerfile`: una sola imagen compila la interfaz y la API,
 3. El sistema sugiere a **PAC-022** (prioridad Alta, en espera desde el 28-11) y muestra que PAC-070 se descarta por esperar en otro centro.
 4. **Ofrecer** → **Rechazó**. La siguiente persona sugerida es **PAC-014**. **Ofrecer** → **Aceptó**. Se crea su cita en el mismo box.
 5. **Panel de la jefa**: 1 cupo liberado, 1 recuperado y el historial con las 2 ofertas.
+
+**Recordatorios:** en la pestaña **Recordatorios**, PAC-052 (el caso de CA5) aparece primero, con prioridad alta y sus dos inasistencias. Desde ahí se puede marcar como recordado, confirmar o cancelar; si la persona cancela con 60 minutos o más, el cupo se libera y se ofrece a la lista de espera.
 
 Con **+15 min / +1 h** en la hora simulada se ve, por ejemplo, que un cupo sin aceptar se pierde cuando llega su hora. Las mismas llamadas a la API están en `backend/api.http`.
 
@@ -95,6 +97,7 @@ frontend/ (React)  ──HTTP /api──▶  backend/ (NestJS)
 | R5 ofertas | `crearOferta`, `registrarRespuesta` | índices únicos + trigger | CA2, concurrencia |
 | R6 box | `validarBoxLibre` (intervalo completo) | `EXCLUDE USING gist` | cruce parcial, cupo reutilizado |
 | R7 riesgo | `tieneRiesgoInasistencia`: ≥ 2 en [ref − 90 días, ref] | — | día 90 cuenta, 91 no; CA5 |
+| Recordatorios (suma) | `priorizarRecordatorios`: nivel → más inasistencias → cita más próxima | tabla `recordatorios` | orden, ventana de 90 días, solo pendientes |
 
 Los criterios CA1–CA5 y los dos ejemplos adicionales se leen directamente de `datos/ejemplos_aceptacion.json` (`aceptacion.spec.ts`). Una prueba también verifica que los datos del paquete no traen choques de box.
 
@@ -109,6 +112,7 @@ Los criterios CA1–CA5 y los dos ejemplos adicionales se leen directamente de `
 - **El riesgo de inasistencia** considera el historial y también las inasistencias marcadas hoy en la agenda, así se actualiza en vivo. Por eso PAC-239 aparece en riesgo.
 - **La agenda no trae centro:** según el LEEME, todas sus citas son de CEN-01.
 - **Las 5 citas que ya vienen canceladas no generan cupo**, porque no se sabe a qué hora se cancelaron.
+- **Recordatorios priorizados:** la lista muestra las citas pendientes desde la hora simulada hasta el final del día siguiente. El nivel usa la misma regla y ventana de R7: alto con 2 o más inasistencias en 90 días, medio con 1 y bajo sin inasistencias. Es una regla transparente a propósito: la secretaria entiende por qué llama primero a alguien. Confirmar desde la lista registra también el recordatorio.
 - **Códigos N°231:** las especialidades se cruzan por código y se muestra el nombre oficial ("Traumatología y Ortopedia", "Psiquiatría Adulto"), no el texto del CSV.
 
 ## Pregunta del Build Day: ¿y si la lista de espera tuviera 5.000 personas?
@@ -122,7 +126,7 @@ Los criterios CA1–CA5 y los dos ejemplos adicionales se leen directamente de `
 
 - Sin login ni roles: el enunciado lo deja fuera de alcance.
 - No se envían llamadas ni mensajes. La secretaria llama y registra la respuesta.
-- **Recordatorios priorizados por riesgo** (suma): no implementados. La marca de riesgo ya está en la agenda y sería la base para ordenarlos.
+- **Recordatorios con un modelo predictivo:** se descartó a propósito. Con más historial, un modelo podría estimar la probabilidad de inasistencia, pero antes habría que validarlo con datos reales; para este alcance, una regla clara se explica y se audita mejor.
 - R1 permite marcar "no asistió" antes de la hora de la cita. Se podría exigir que la hora haya llegado.
 - Pruebas automáticas de la interfaz: la interfaz se validó con un recorrido en navegador (escritorio y celular), pero no tiene pruebas propias.
 
@@ -136,7 +140,7 @@ Usé **Claude (Anthropic)** como asistente de programación. Generó la mayor pa
 - **Lo ejecuté en mi entorno y lo desplegué en Render**: creé la base y el servicio web siguiendo la configuración que propuso la IA (Docker, misma región, variable `DATABASE_URL`, chequeo de salud), y resolví los problemas de entorno que aparecieron (versión de Node, credenciales de Docker, dependencias).
 
 **Cómo validé lo generado:**
-- **Pruebas como contrato:** los criterios de aceptación se leen del JSON oficial del paquete, no de valores copiados a mano. Las reglas tienen casos borde explícitos (60 y 59 minutos, día 90 y 91, cruce parcial de horarios). Son 77 pruebas en total.
+- **Pruebas como contrato:** los criterios de aceptación se leen del JSON oficial del paquete, no de valores copiados a mano. Las reglas tienen casos borde explícitos (60 y 59 minutos, día 90 y 91, cruce parcial de horarios). Son 85 pruebas en total.
 - **La base de datos como segunda línea:** pruebas directas contra Postgres confirman que se rechaza un box doble, una oferta borrada, una respuesta cambiada y una segunda oferta pendiente.
 - **Ejecución real:** recorrí el flujo completo en local, en Docker y en la demo publicada.
 - **Errores encontrados y corregidos:** una prueba del panel usaba una cita que sí liberaba cupo; las pruebas de base de datos dependían del orden de ejecución; la tabla de la agenda se descuadraba; faltaba el `.dockerignore`, que dejaba entrar `node_modules` del Mac a la imagen.
