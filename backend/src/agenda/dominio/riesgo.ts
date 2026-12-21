@@ -17,7 +17,8 @@ export function inasistenciasRecientes(
   const fin = aMinutos(fechaReferencia.slice(0, 10));
   const inicio = fin - DIAS_VENTANA_RIESGO * 24 * 60;
   return registros.filter((r) => {
-    if (r.pacienteId !== pacienteId || r.estadoFinal !== 'no_asistio') return false;
+    if (r.pacienteId !== pacienteId || r.estadoFinal !== 'no_asistio')
+      return false;
     const f = aMinutos(r.fecha);
     return f >= inicio && f <= fin;
   });
@@ -28,7 +29,10 @@ export function tieneRiesgoInasistencia(
   registros: readonly RegistroAsistencia[],
   fechaReferencia: string,
 ): boolean {
-  return inasistenciasRecientes(pacienteId, registros, fechaReferencia).length >= INASISTENCIAS_PARA_RIESGO;
+  return (
+    inasistenciasRecientes(pacienteId, registros, fechaReferencia).length >=
+    INASISTENCIAS_PARA_RIESGO
+  );
 }
 
 /** Todos los pacientes en riesgo, calculado una sola vez para pintar la agenda. */
@@ -37,5 +41,9 @@ export function pacientesEnRiesgo(
   fechaReferencia: string,
 ): Set<string> {
   const ids = new Set(registros.map((r) => r.pacienteId));
-  return new Set([...ids].filter((id) => tieneRiesgoInasistencia(id, registros, fechaReferencia)));
+  return new Set(
+    [...ids].filter((id) =>
+      tieneRiesgoInasistencia(id, registros, fechaReferencia),
+    ),
+  );
 }

@@ -5,12 +5,7 @@
  */
 
 export type EstadoCita =
-  | 'agendada'
-  | 'confirmada'
-  | 'llego'
-  | 'atendida'
-  | 'cancelada'
-  | 'no_asistio';
+  'agendada' | 'confirmada' | 'llego' | 'atendida' | 'cancelada' | 'no_asistio';
 
 export type Prioridad = 'Alta' | 'Media' | 'Baja';
 

@@ -1,5 +1,15 @@
-import { candidatosParaCupo, evaluarParaCupo, explicarOrden, ordenarListaEspera } from './lista-espera.js';
-import type { Cita, CupoLiberado, EntradaListaEspera, Oferta } from './tipos.js';
+import {
+  candidatosParaCupo,
+  evaluarParaCupo,
+  explicarOrden,
+  ordenarListaEspera,
+} from './lista-espera.js';
+import type {
+  Cita,
+  CupoLiberado,
+  EntradaListaEspera,
+  Oferta,
+} from './tipos.js';
 
 const cupo: CupoLiberado = {
   cupoId: 'CUP-1',
@@ -12,7 +22,12 @@ const cupo: CupoLiberado = {
   box: 'B1',
 };
 
-const espera = (pacienteId: string, prioridad: EntradaListaEspera['prioridad'], fechaIngreso: string, extra: Partial<EntradaListaEspera> = {}): EntradaListaEspera => ({
+const espera = (
+  pacienteId: string,
+  prioridad: EntradaListaEspera['prioridad'],
+  fechaIngreso: string,
+  extra: Partial<EntradaListaEspera> = {},
+): EntradaListaEspera => ({
   pacienteId,
   especialidadCodigo: 3,
   prioridad,
@@ -21,7 +36,11 @@ const espera = (pacienteId: string, prioridad: EntradaListaEspera['prioridad'], 
   ...extra,
 });
 
-const citaDe = (pacienteId: string, fechaHora: string, estado: Cita['estado'] = 'confirmada'): Cita => ({
+const citaDe = (
+  pacienteId: string,
+  fechaHora: string,
+  estado: Cita['estado'] = 'confirmada',
+): Cita => ({
   citaId: `CIT-${pacienteId}`,
   fechaHora,
   duracionMin: 30,
@@ -33,7 +52,10 @@ const citaDe = (pacienteId: string, fechaHora: string, estado: Cita['estado'] = 
   estado,
 });
 
-const oferta = (pacienteId: string, respuesta: Oferta['respuesta']): Oferta => ({
+const oferta = (
+  pacienteId: string,
+  respuesta: Oferta['respuesta'],
+): Oferta => ({
   ofertaId: `OF-${pacienteId}`,
   cupoId: cupo.cupoId,
   pacienteId,
@@ -54,17 +76,25 @@ describe('R3 · orden de la lista de espera', () => {
   });
 
   it('una Baja muy antigua no supera a una Alta reciente', () => {
-    const [primero] = ordenarListaEspera([espera('PAC-B', 'Baja', '2025-01-01'), espera('PAC-A', 'Alta', '2026-12-15')]);
+    const [primero] = ordenarListaEspera([
+      espera('PAC-B', 'Baja', '2025-01-01'),
+      espera('PAC-A', 'Alta', '2026-12-15'),
+    ]);
     expect(primero.pacienteId).toBe('PAC-A');
   });
 
   it('desempata por paciente_id para ser determinista', () => {
-    const orden = ordenarListaEspera([espera('PAC-2', 'Alta', '2026-11-01'), espera('PAC-1', 'Alta', '2026-11-01')]);
+    const orden = ordenarListaEspera([
+      espera('PAC-2', 'Alta', '2026-11-01'),
+      espera('PAC-1', 'Alta', '2026-11-01'),
+    ]);
     expect(orden.map((e) => e.pacienteId)).toEqual(['PAC-1', 'PAC-2']);
   });
 
   it('explica el motivo del orden', () => {
-    expect(explicarOrden(espera('PAC-1', 'Alta', '2026-11-28'))).toBe('Prioridad Alta, en espera desde el 28-11-2026');
+    expect(explicarOrden(espera('PAC-1', 'Alta', '2026-11-28'))).toBe(
+      'Prioridad Alta, en espera desde el 28-11-2026',
+    );
   });
 });
 
@@ -75,37 +105,76 @@ describe('R4 · a quién se puede ofrecer', () => {
       espera('PAC-DERMA', 'Alta', '2026-10-01', { especialidadCodigo: 12 }),
       espera('PAC-NUNOA', 'Alta', '2026-10-01', { centroId: 'CEN-02' }),
     ];
-    expect(candidatosParaCupo(cupo, lista, [], []).map((e) => e.pacienteId)).toEqual(['PAC-OK']);
+    expect(
+      candidatosParaCupo(cupo, lista, [], []).map((e) => e.pacienteId),
+    ).toEqual(['PAC-OK']);
     const evaluacion = evaluarParaCupo(cupo, lista, [], []);
-    expect(evaluacion.find((e) => e.entrada.pacienteId === 'PAC-NUNOA')?.motivo).toBe('otro_centro');
+    expect(
+      evaluacion.find((e) => e.entrada.pacienteId === 'PAC-NUNOA')?.motivo,
+    ).toBe('otro_centro');
   });
 
   it('excluye a quien tiene otra cita a esa hora, de cualquier especialidad', () => {
-    const lista = [espera('PAC-OCUPADO', 'Alta', '2026-10-01'), espera('PAC-LIBRE', 'Baja', '2026-11-01')];
+    const lista = [
+      espera('PAC-OCUPADO', 'Alta', '2026-10-01'),
+      espera('PAC-LIBRE', 'Baja', '2026-11-01'),
+    ];
     const citas = [citaDe('PAC-OCUPADO', '2026-12-17 10:00')];
-    expect(candidatosParaCupo(cupo, lista, citas, []).map((e) => e.pacienteId)).toEqual(['PAC-LIBRE']);
+    expect(
+      candidatosParaCupo(cupo, lista, citas, []).map((e) => e.pacienteId),
+    ).toEqual(['PAC-LIBRE']);
   });
 
   it('también excluye si la otra cita se cruza parcialmente (09:45 de 30 min)', () => {
     const citas = [citaDe('PAC-1', '2026-12-17 09:45')];
-    expect(candidatosParaCupo(cupo, [espera('PAC-1', 'Alta', '2026-10-01')], citas, [])).toEqual([]);
+    expect(
+      candidatosParaCupo(
+        cupo,
+        [espera('PAC-1', 'Alta', '2026-10-01')],
+        citas,
+        [],
+      ),
+    ).toEqual([]);
   });
 
   it('una cita contigua (10:30) no impide la oferta', () => {
     const citas = [citaDe('PAC-1', '2026-12-17 10:30')];
-    expect(candidatosParaCupo(cupo, [espera('PAC-1', 'Alta', '2026-10-01')], citas, [])).toHaveLength(1);
+    expect(
+      candidatosParaCupo(
+        cupo,
+        [espera('PAC-1', 'Alta', '2026-10-01')],
+        citas,
+        [],
+      ),
+    ).toHaveLength(1);
   });
 
   it('una cita cancelada a esa hora no impide la oferta', () => {
     const citas = [citaDe('PAC-1', '2026-12-17 10:00', 'cancelada')];
-    expect(candidatosParaCupo(cupo, [espera('PAC-1', 'Alta', '2026-10-01')], citas, [])).toHaveLength(1);
+    expect(
+      candidatosParaCupo(
+        cupo,
+        [espera('PAC-1', 'Alta', '2026-10-01')],
+        citas,
+        [],
+      ),
+    ).toHaveLength(1);
   });
 });
 
 describe('R5 · pasar a la siguiente persona', () => {
   it('salta a quien ya rechazó o no contestó este cupo', () => {
-    const lista = [espera('PAC-1', 'Alta', '2026-10-01'), espera('PAC-2', 'Alta', '2026-10-02'), espera('PAC-3', 'Alta', '2026-10-03')];
-    const ofertas = [oferta('PAC-1', 'rechaza'), oferta('PAC-2', 'no_contesta')];
-    expect(candidatosParaCupo(cupo, lista, [], ofertas).map((e) => e.pacienteId)).toEqual(['PAC-3']);
+    const lista = [
+      espera('PAC-1', 'Alta', '2026-10-01'),
+      espera('PAC-2', 'Alta', '2026-10-02'),
+      espera('PAC-3', 'Alta', '2026-10-03'),
+    ];
+    const ofertas = [
+      oferta('PAC-1', 'rechaza'),
+      oferta('PAC-2', 'no_contesta'),
+    ];
+    expect(
+      candidatosParaCupo(cupo, lista, [], ofertas).map((e) => e.pacienteId),
+    ).toEqual(['PAC-3']);
   });
 });

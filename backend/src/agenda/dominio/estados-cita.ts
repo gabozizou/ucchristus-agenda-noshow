@@ -17,7 +17,10 @@ const TRANSICIONES: Record<EstadoCita, readonly EstadoCita[]> = {
   no_asistio: [],
 };
 
-export function transicionPermitida(desde: EstadoCita, hacia: EstadoCita): boolean {
+export function transicionPermitida(
+  desde: EstadoCita,
+  hacia: EstadoCita,
+): boolean {
   return TRANSICIONES[desde].includes(hacia);
 }
 
@@ -56,7 +59,11 @@ export function cambiarEstado(
  * Con 60 minutos exactos sí se libera ("faltan 60 minutos o más").
  * Un no_asistio nunca libera, porque la hora ya pasó.
  */
-export function liberaCupo(cita: Cita, nuevoEstado: EstadoCita, ahora: string): boolean {
+export function liberaCupo(
+  cita: Cita,
+  nuevoEstado: EstadoCita,
+  ahora: string,
+): boolean {
   if (nuevoEstado !== 'cancelada') return false;
   return minutosEntre(ahora, cita.fechaHora) >= MINUTOS_MINIMOS_PARA_LIBERAR;
 }

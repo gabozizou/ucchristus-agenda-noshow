@@ -1,10 +1,25 @@
 import { aMinutos, seCruzan } from './fechas.js';
-import type { Cita, CupoLiberado, EntradaListaEspera, Oferta, Prioridad } from './tipos.js';
+import type {
+  Cita,
+  CupoLiberado,
+  EntradaListaEspera,
+  Oferta,
+  Prioridad,
+} from './tipos.js';
 
-const RANGO_PRIORIDAD: Record<Prioridad, number> = { Alta: 0, Media: 1, Baja: 2 };
+const RANGO_PRIORIDAD: Record<Prioridad, number> = {
+  Alta: 0,
+  Media: 1,
+  Baja: 2,
+};
 
 /** Estados en que una cita todavía ocupa la hora del paciente o del box. */
-export const ESTADOS_QUE_OCUPAN = ['agendada', 'confirmada', 'llego', 'atendida'] as const;
+export const ESTADOS_QUE_OCUPAN = [
+  'agendada',
+  'confirmada',
+  'llego',
+  'atendida',
+] as const;
 
 export function ocupaHorario(cita: Cita): boolean {
   return (ESTADOS_QUE_OCUPAN as readonly string[]).includes(cita.estado);
@@ -15,7 +30,10 @@ export function ocupaHorario(cita: Cita): boolean {
  * fecha de ingreso más antigua primero. El paciente_id desempata para que
  * el orden sea siempre el mismo (determinista).
  */
-export function compararListaEspera(a: EntradaListaEspera, b: EntradaListaEspera): number {
+export function compararListaEspera(
+  a: EntradaListaEspera,
+  b: EntradaListaEspera,
+): number {
   return (
     RANGO_PRIORIDAD[a.prioridad] - RANGO_PRIORIDAD[b.prioridad] ||
     aMinutos(a.fechaIngreso) - aMinutos(b.fechaIngreso) ||
@@ -23,11 +41,14 @@ export function compararListaEspera(a: EntradaListaEspera, b: EntradaListaEspera
   );
 }
 
-export function ordenarListaEspera(lista: readonly EntradaListaEspera[]): EntradaListaEspera[] {
+export function ordenarListaEspera(
+  lista: readonly EntradaListaEspera[],
+): EntradaListaEspera[] {
   return [...lista].sort(compararListaEspera);
 }
 
-export type MotivoDescarte = 'otra_especialidad' | 'otro_centro' | 'cita_a_esa_hora' | 'ya_ofrecido';
+export type MotivoDescarte =
+  'otra_especialidad' | 'otro_centro' | 'cita_a_esa_hora' | 'ya_ofrecido';
 
 export interface Evaluacion {
   entrada: EntradaListaEspera;
@@ -56,12 +77,17 @@ export function evaluarParaCupo(
       let motivo: MotivoDescarte | null = null;
       if (entrada.centroId !== cupo.centroId) motivo = 'otro_centro';
       else if (yaOfrecidos.has(entrada.pacienteId)) motivo = 'ya_ofrecido';
-      else if (tieneCitaQueSeCruza(entrada.pacienteId, cupo, citas)) motivo = 'cita_a_esa_hora';
+      else if (tieneCitaQueSeCruza(entrada.pacienteId, cupo, citas))
+        motivo = 'cita_a_esa_hora';
       return { entrada, elegible: motivo === null, motivo };
     });
 }
 
-function tieneCitaQueSeCruza(pacienteId: string, cupo: CupoLiberado, citas: readonly Cita[]): boolean {
+function tieneCitaQueSeCruza(
+  pacienteId: string,
+  cupo: CupoLiberado,
+  citas: readonly Cita[],
+): boolean {
   return citas.some(
     (c) =>
       c.pacienteId === pacienteId &&

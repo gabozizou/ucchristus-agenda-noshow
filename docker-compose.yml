@@ -1,0 +1,21 @@
+# Por ahora solo la base de datos. En los próximos pasos se agregan backend y frontend.
+#   docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: noshow
+      POSTGRES_PASSWORD: noshow  # solo para desarrollo local con datos ficticios
+      POSTGRES_DB: noshow
+    ports:
+      - "5432:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U noshow -d noshow"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos_postgres:

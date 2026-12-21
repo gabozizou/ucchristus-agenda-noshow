@@ -1,4 +1,8 @@
-import { cambiarEstado, liberaCupo, transicionPermitida } from './estados-cita.js';
+import {
+  cambiarEstado,
+  liberaCupo,
+  transicionPermitida,
+} from './estados-cita.js';
 import { ReglaNegocioError } from './errores.js';
 import type { Cita, EstadoCita } from './tipos.js';
 
@@ -42,12 +46,18 @@ describe('R1 · transiciones de estado', () => {
   ];
   it.each(rechazadas)('rechaza %s → %s', (desde, hacia) => {
     expect(transicionPermitida(desde, hacia)).toBe(false);
-    expect(() => cambiarEstado(cita(desde), hacia, '2026-12-16 12:00')).toThrow(ReglaNegocioError);
+    expect(() => cambiarEstado(cita(desde), hacia, '2026-12-16 12:00')).toThrow(
+      ReglaNegocioError,
+    );
   });
 
   it('no modifica la cita original (inmutable)', () => {
     const original = cita('agendada');
-    const { cita: nueva } = cambiarEstado(original, 'confirmada', '2026-12-16 12:00');
+    const { cita: nueva } = cambiarEstado(
+      original,
+      'confirmada',
+      '2026-12-16 12:00',
+    );
     expect(original.estado).toBe('agendada');
     expect(nueva.estado).toBe('confirmada');
   });
@@ -55,18 +65,32 @@ describe('R1 · transiciones de estado', () => {
 
 describe('R2 · liberación de cupo', () => {
   it('libera si se cancela con más de 60 minutos', () => {
-    expect(liberaCupo(cita('confirmada'), 'cancelada', '2026-12-17 08:00')).toBe(true);
+    expect(
+      liberaCupo(cita('confirmada'), 'cancelada', '2026-12-17 08:00'),
+    ).toBe(true);
   });
   it('libera con 60 minutos exactos (borde)', () => {
-    expect(liberaCupo(cita('confirmada'), 'cancelada', '2026-12-17 09:00')).toBe(true);
+    expect(
+      liberaCupo(cita('confirmada'), 'cancelada', '2026-12-17 09:00'),
+    ).toBe(true);
   });
   it('no libera con 59 minutos', () => {
-    expect(liberaCupo(cita('confirmada'), 'cancelada', '2026-12-17 09:01')).toBe(false);
+    expect(
+      liberaCupo(cita('confirmada'), 'cancelada', '2026-12-17 09:01'),
+    ).toBe(false);
   });
   it('no libera un no_asistio aunque falte mucho', () => {
-    expect(liberaCupo(cita('confirmada'), 'no_asistio', '2026-12-16 08:00')).toBe(false);
+    expect(
+      liberaCupo(cita('confirmada'), 'no_asistio', '2026-12-16 08:00'),
+    ).toBe(false);
   });
   it('cuenta los minutos a través del cambio de día', () => {
-    expect(liberaCupo(cita('agendada', '2026-12-17 00:30'), 'cancelada', '2026-12-16 23:30')).toBe(true);
+    expect(
+      liberaCupo(
+        cita('agendada', '2026-12-17 00:30'),
+        'cancelada',
+        '2026-12-16 23:30',
+      ),
+    ).toBe(true);
   });
 });

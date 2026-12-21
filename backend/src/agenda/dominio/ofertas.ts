@@ -14,15 +14,32 @@ export function crearOferta(
   ofertasDelCupo: readonly Oferta[],
 ): Oferta {
   if (ofertasDelCupo.some((o) => o.respuesta === null)) {
-    throw new ReglaNegocioError('R5', `El cupo ${cupo.cupoId} ya tiene una oferta sin respuesta.`);
+    throw new ReglaNegocioError(
+      'R5',
+      `El cupo ${cupo.cupoId} ya tiene una oferta sin respuesta.`,
+    );
   }
   if (ofertasDelCupo.some((o) => o.respuesta === 'acepta')) {
-    throw new ReglaNegocioError('R5', `El cupo ${cupo.cupoId} ya fue aceptado.`);
+    throw new ReglaNegocioError(
+      'R5',
+      `El cupo ${cupo.cupoId} ya fue aceptado.`,
+    );
   }
-  return { ofertaId, cupoId: cupo.cupoId, pacienteId, ofrecidaEn: ahora, respuesta: null, respondidaEn: null };
+  return {
+    ofertaId,
+    cupoId: cupo.cupoId,
+    pacienteId,
+    ofrecidaEn: ahora,
+    respuesta: null,
+    respondidaEn: null,
+  };
 }
 
-export function registrarRespuesta(oferta: Oferta, respuesta: RespuestaOferta, ahora: string): Oferta {
+export function registrarRespuesta(
+  oferta: Oferta,
+  respuesta: RespuestaOferta,
+  ahora: string,
+): Oferta {
   if (oferta.respuesta !== null) {
     throw new ReglaNegocioError(
       'R5',

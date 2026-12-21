@@ -19,7 +19,9 @@ import {
   type Oferta,
 } from './dominio/index.js';
 
-const ejemplos = JSON.parse(readFileSync(join(carpetaDatos(), 'ejemplos_aceptacion.json'), 'utf8'));
+const ejemplos = JSON.parse(
+  readFileSync(join(carpetaDatos(), 'ejemplos_aceptacion.json'), 'utf8'),
+);
 const paquete = cargarPaquete();
 const CARDIOLOGIA = 3;
 
@@ -54,7 +56,11 @@ const cupoCA1: CupoLiberado = {
   box: 'B1',
 };
 const listaCA1: EntradaListaEspera[] = ejemplos.CA1.lista_espera.map(
-  (e: { paciente_id: string; prioridad: EntradaListaEspera['prioridad']; fecha_ingreso: string }) => ({
+  (e: {
+    paciente_id: string;
+    prioridad: EntradaListaEspera['prioridad'];
+    fecha_ingreso: string;
+  }) => ({
     pacienteId: e.paciente_id,
     prioridad: e.prioridad,
     fechaIngreso: e.fecha_ingreso,
@@ -65,7 +71,9 @@ const listaCA1: EntradaListaEspera[] = ejemplos.CA1.lista_espera.map(
 
 describe('Criterios de aceptación', () => {
   it('CA1: el cupo de Cardiología se ofrece primero a PAC-022', () => {
-    const orden = candidatosParaCupo(cupoCA1, listaCA1, [], []).map((e) => e.pacienteId);
+    const orden = candidatosParaCupo(cupoCA1, listaCA1, [], []).map(
+      (e) => e.pacienteId,
+    );
     expect(orden).toEqual(ejemplos.CA1.esperado_orden);
   });
 
@@ -74,12 +82,26 @@ describe('Criterios de aceptación', () => {
     const primero = siguienteCandidato(cupoCA1, listaCA1, [], ofertas)!;
     expect(primero.pacienteId).toBe(ejemplos.CA2.ofertas[0].paciente_id);
 
-    const oferta1 = crearOferta('OF-1', cupoCA1, primero.pacienteId, '2026-12-16 12:00', ofertas);
+    const oferta1 = crearOferta(
+      'OF-1',
+      cupoCA1,
+      primero.pacienteId,
+      '2026-12-16 12:00',
+      ofertas,
+    );
     ofertas.push(registrarRespuesta(oferta1, 'rechaza', '2026-12-16 12:05'));
 
     const segundo = siguienteCandidato(cupoCA1, listaCA1, [], ofertas)!;
     expect(segundo.pacienteId).toBe(ejemplos.CA2.esperado_siguiente);
-    ofertas.push(crearOferta('OF-2', cupoCA1, segundo.pacienteId, '2026-12-16 12:06', ofertas));
+    ofertas.push(
+      crearOferta(
+        'OF-2',
+        cupoCA1,
+        segundo.pacienteId,
+        '2026-12-16 12:06',
+        ofertas,
+      ),
+    );
 
     expect(ofertas).toHaveLength(ejemplos.CA2.esperado_ofertas_registradas);
     expect(ofertas.map((o) => [o.pacienteId, o.respuesta])).toEqual([
@@ -89,24 +111,47 @@ describe('Criterios de aceptación', () => {
   });
 
   it('CA3: una cita cancelada 30 minutos antes no libera el cupo', () => {
-    const cita: Cita = { ...paquete.citas[0], fechaHora: ejemplos.CA3.cita_inicio, estado: 'confirmada' };
-    const { liberaCupo } = cambiarEstado(cita, 'cancelada', ejemplos.CA3.cancelada_en);
+    const cita: Cita = {
+      ...paquete.citas[0],
+      fechaHora: ejemplos.CA3.cita_inicio,
+      estado: 'confirmada',
+    };
+    const { liberaCupo } = cambiarEstado(
+      cita,
+      'cancelada',
+      ejemplos.CA3.cancelada_en,
+    );
     expect(liberaCupo).toBe(ejemplos.CA3.esperado_cupo_liberado);
   });
 
   it('CA4: una cita atendida no se puede marcar como no_asistio', () => {
-    const cita: Cita = { ...paquete.citas[0], estado: ejemplos.CA4.estado_actual };
-    expect(() => cambiarEstado(cita, ejemplos.CA4.intento, '2026-12-16 12:00')).toThrow(ReglaNegocioError);
+    const cita: Cita = {
+      ...paquete.citas[0],
+      estado: ejemplos.CA4.estado_actual,
+    };
+    expect(() =>
+      cambiarEstado(cita, ejemplos.CA4.intento, '2026-12-16 12:00'),
+    ).toThrow(ReglaNegocioError);
   });
 
   it('CA5: PAC-052 aparece con riesgo de inasistencia en la agenda del 16-12', () => {
-    const { paciente_id, fecha_referencia, inasistencias_en_historial } = ejemplos.CA5;
+    const { paciente_id, fecha_referencia, inasistencias_en_historial } =
+      ejemplos.CA5;
     const inasistencias = paquete.historial
-      .filter((r) => r.pacienteId === paciente_id && r.estadoFinal === 'no_asistio')
+      .filter(
+        (r) => r.pacienteId === paciente_id && r.estadoFinal === 'no_asistio',
+      )
       .map((r) => r.fecha);
     expect(inasistencias).toEqual(inasistencias_en_historial);
-    expect(tieneRiesgoInasistencia(paciente_id, paquete.historial, fecha_referencia)).toBe(true);
-    expect(paquete.citas.some((c) => c.pacienteId === paciente_id && c.fechaHora.startsWith('2026-12-16'))).toBe(true);
+    expect(
+      tieneRiesgoInasistencia(paciente_id, paquete.historial, fecha_referencia),
+    ).toBe(true);
+    expect(
+      paquete.citas.some(
+        (c) =>
+          c.pacienteId === paciente_id && c.fechaHora.startsWith('2026-12-16'),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -115,15 +160,28 @@ describe('Ejemplos adicionales con los archivos reales', () => {
     const ej = ejemplos.ejemplos_adicionales_con_los_archivos.cupo_cardiologia;
     const cupo = cancelar(ej.cita_id, ej.si_se_cancela_antes_de)!;
     expect(cupo).not.toBeNull();
-    const orden = candidatosParaCupo(cupo, paquete.listaEspera, paquete.citas, []).map((e) => e.pacienteId);
-    expect(orden.slice(0, 2)).toEqual([ej.esperado_primero, ej.esperado_segundo]);
+    const orden = candidatosParaCupo(
+      cupo,
+      paquete.listaEspera,
+      paquete.citas,
+      [],
+    ).map((e) => e.pacienteId);
+    expect(orden.slice(0, 2)).toEqual([
+      ej.esperado_primero,
+      ej.esperado_segundo,
+    ]);
     expect(orden).not.toContain('PAC-070');
   });
 
   it('Dermatología CIT-0088: PAC-060 tiene cita a esa hora y se salta; va PAC-061', () => {
     const ej = ejemplos.ejemplos_adicionales_con_los_archivos.cupo_dermatologia;
     const cupo = cancelar(ej.cita_id, ej.si_se_cancela_antes_de)!;
-    const orden = candidatosParaCupo(cupo, paquete.listaEspera, paquete.citas, []).map((e) => e.pacienteId);
+    const orden = candidatosParaCupo(
+      cupo,
+      paquete.listaEspera,
+      paquete.citas,
+      [],
+    ).map((e) => e.pacienteId);
     expect(orden[0]).toBe(ej.esperado_primero);
     expect(orden).not.toContain('PAC-060');
   });
@@ -139,7 +197,9 @@ describe('Calidad de los datos del paquete', () => {
 
   it('todas las especialidades usan un código de la Norma Técnica N°231', () => {
     const codigos = new Set(paquete.especialidades.map((e) => e.codigo));
-    for (const c of paquete.citas) expect(codigos.has(c.especialidadCodigo)).toBe(true);
-    for (const e of paquete.listaEspera) expect(codigos.has(e.especialidadCodigo)).toBe(true);
+    for (const c of paquete.citas)
+      expect(codigos.has(c.especialidadCodigo)).toBe(true);
+    for (const e of paquete.listaEspera)
+      expect(codigos.has(e.especialidadCodigo)).toBe(true);
   });
 });
