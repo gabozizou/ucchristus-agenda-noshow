@@ -1,0 +1,48 @@
+### Pruebas manuales de la API (extensión "REST Client" de VS Code, o cópialas a Postman).
+### Recorrido de CA1 + CA2 con los datos reales.
+@api = http://localhost:3000/api
+
+### 0. Volver a los datos iniciales (16-12-2026 12:00)
+POST {{api}}/demo/reiniciar
+
+### 1. Hora simulada actual
+GET {{api}}/reloj
+
+### 2. Agenda del 17-12 (cada cita trae riesgo y acciones permitidas)
+GET {{api}}/agenda?fecha=2026-12-17
+
+### 3. Cancelar CIT-0068 (Cardiología 17-12 10:00): libera CUP-0068
+PATCH {{api}}/citas/CIT-0068/estado
+Content-Type: application/json
+
+{ "estado": "cancelada" }
+
+### 4. Ver a quién ofrecerlo y por qué (PAC-022; PAC-070 descartado por otro centro)
+GET {{api}}/cupos/CUP-0068
+
+### 5. Ofrecer al siguiente: el servidor elige a la persona
+POST {{api}}/cupos/CUP-0068/ofertas
+
+### 6. Registrar la respuesta (usa el ofertaId del paso 5): acepta | rechaza | no_contesta
+POST {{api}}/ofertas/1/respuesta
+Content-Type: application/json
+
+{ "respuesta": "rechaza" }
+
+### 7. Ofrecer de nuevo: ahora va a PAC-014 (CA2)
+POST {{api}}/cupos/CUP-0068/ofertas
+
+### 8. Panel de la jefa
+GET {{api}}/panel
+
+### 9. Avanzar el reloj (solo hacia adelante)
+PUT {{api}}/reloj
+Content-Type: application/json
+
+{ "ahora": "2026-12-17 09:30" }
+
+### 10. CA4: atendida → no_asistio se rechaza con 409 y la regla R1
+PATCH {{api}}/citas/CIT-0001/estado
+Content-Type: application/json
+
+{ "estado": "no_asistio" }

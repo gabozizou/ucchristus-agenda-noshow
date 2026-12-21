@@ -17,6 +17,11 @@ const TRANSICIONES: Record<EstadoCita, readonly EstadoCita[]> = {
   no_asistio: [],
 };
 
+/** Estados a los que puede pasar una cita: la interfaz muestra solo esos botones. */
+export function transicionesDesde(estado: EstadoCita): readonly EstadoCita[] {
+  return TRANSICIONES[estado];
+}
+
 export function transicionPermitida(
   desde: EstadoCita,
   hacia: EstadoCita,

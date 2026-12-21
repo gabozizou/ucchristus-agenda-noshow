@@ -6,7 +6,7 @@
 import type pg from 'pg';
 import { crearPool } from './conexion.js';
 import { migrar } from './migrar.js';
-import { estaVacia, sembrar } from './sembrar.js';
+import { reiniciar } from './sembrar.js';
 
 let pool: pg.Pool;
 let c: pg.PoolClient;
@@ -14,7 +14,7 @@ let c: pg.PoolClient;
 beforeAll(async () => {
   pool = crearPool();
   await migrar(pool);
-  if (await estaVacia(pool)) await sembrar(pool);
+  await reiniciar(pool); // parte siempre de los datos originales
 });
 afterAll(async () => pool.end());
 
