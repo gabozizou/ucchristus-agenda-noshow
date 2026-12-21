@@ -1,24 +1,24 @@
-import { useEffect, useState } from "react";
-import { api, type Panel as TipoPanel } from "../api";
-import { diaYHora, hora, NOMBRE_RESPUESTA } from "../formato";
+import { useEffect, useState } from 'react'
+import { api, type Panel as TipoPanel } from '../api'
+import { diaYHora, hora, NOMBRE_RESPUESTA } from '../formato'
 
 interface Props {
-  version: number;
-  onCambio: (mensaje: string, tipo?: "ok" | "error" | "aviso") => void;
+  version: number
+  onCambio: (mensaje: string, tipo?: 'ok' | 'error' | 'aviso') => void
 }
 
 export function Panel({ version, onCambio }: Props) {
-  const [panel, setPanel] = useState<TipoPanel | null>(null);
+  const [panel, setPanel] = useState<TipoPanel | null>(null)
 
   useEffect(() => {
     api
       .panel()
       .then(setPanel)
-      .catch((e: Error) => onCambio(e.message, "error"));
-  }, [version, onCambio]);
+      .catch((e: Error) => onCambio(e.message, 'error'))
+  }, [version, onCambio])
 
-  if (!panel) return <p className="cargando">Cargando panel…</p>;
-  const { cupos, motivosPerdida: m, ofertas } = panel;
+  if (!panel) return <p className="cargando">Cargando panel…</p>
+  const { cupos, motivosPerdida: m, ofertas } = panel
 
   return (
     <section aria-labelledby="titulo-panel">
@@ -27,33 +27,13 @@ export function Panel({ version, onCambio }: Props) {
       </div>
 
       <div className="indicadores">
-        <Indicador
-          titulo="Cupos liberados"
-          valor={cupos.liberados}
-          detalle="por cancelaciones con 60 min o más"
-        />
-        <Indicador
-          titulo="Recuperados"
-          valor={cupos.recuperados}
-          detalle="tomados por la lista de espera"
-        />
-        <Indicador
-          titulo="Perdidos"
-          valor={cupos.perdidos}
-          detalle="nadie los tomó a tiempo"
-        />
+        <Indicador titulo="Cupos liberados" valor={cupos.liberados} detalle="por cancelaciones con 60 min o más" />
+        <Indicador titulo="Recuperados" valor={cupos.recuperados} detalle="tomados por la lista de espera" />
+        <Indicador titulo="Perdidos" valor={cupos.perdidos} detalle="nadie los tomó a tiempo" />
         <Indicador
           titulo="Tasa de recuperación"
-          valor={
-            cupos.tasaRecuperacion === null
-              ? "—"
-              : `${cupos.tasaRecuperacion} %`
-          }
-          detalle={
-            cupos.abiertos
-              ? `${cupos.abiertos} cupos aún abiertos (no se cuentan)`
-              : "de los cupos ya cerrados"
-          }
+          valor={cupos.tasaRecuperacion === null ? '—' : `${cupos.tasaRecuperacion} %`}
+          detalle={cupos.abiertos ? `${cupos.abiertos} cupos aún abiertos (no se cuentan)` : 'de los cupos ya cerrados'}
         />
       </div>
 
@@ -142,10 +122,7 @@ export function Panel({ version, onCambio }: Props) {
       <div className="caja">
         <h3>Historial de ofertas</h3>
         {panel.historialOfertas.length === 0 ? (
-          <p className="vacio">
-            Aún no se han hecho ofertas. Libera un cupo desde la agenda y
-            ofrécelo.
-          </p>
+          <p className="vacio">Aún no se han hecho ofertas. Libera un cupo desde la agenda y ofrécelo.</p>
         ) : (
           <div className="tabla-contenedor">
             <table className="tabla">
@@ -170,7 +147,7 @@ export function Panel({ version, onCambio }: Props) {
                     <td>
                       {o.respuesta
                         ? `${NOMBRE_RESPUESTA[o.respuesta]} (${hora(o.respondidaEn!)})`
-                        : "Esperando respuesta"}
+                        : 'Esperando respuesta'}
                     </td>
                   </tr>
                 ))}
@@ -180,23 +157,15 @@ export function Panel({ version, onCambio }: Props) {
         )}
       </div>
     </section>
-  );
+  )
 }
 
-function Indicador({
-  titulo,
-  valor,
-  detalle,
-}: {
-  titulo: string;
-  valor: number | string;
-  detalle: string;
-}) {
+function Indicador({ titulo, valor, detalle }: { titulo: string; valor: number | string; detalle: string }) {
   return (
     <div className="indicador">
       <span className="indicador-titulo">{titulo}</span>
       <strong className="indicador-valor">{valor}</strong>
       <span className="indicador-detalle">{detalle}</span>
     </div>
-  );
+  )
 }
