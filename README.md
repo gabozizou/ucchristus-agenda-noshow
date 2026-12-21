@@ -44,6 +44,13 @@ npm run test:e2e         # 13 pruebas de punta a punta contra la API
 ```
 `test:db` y `test:e2e` necesitan la base levantada (`docker compose up -d db`) y la reinician antes de correr.
 
+### Despliegue (Render)
+La demo usa el mismo `Dockerfile`: una sola imagen compila la interfaz y la API, y la API sirve ambas en el mismo puerto.
+- **Base de datos:** Render Postgres 16 (plan Free).
+- **Servicio web:** tipo Docker, en la misma región que la base, con la variable `DATABASE_URL` (URL interna de la base) y chequeo de salud en `/api/salud`.
+- **Al partir:** aplica las migraciones y, si la base está vacía, carga el paquete de datos.
+- **Cada push a `main`** vuelve a desplegar.
+
 ### Recorrido sugerido (CA1 y CA2)
 1. **Reiniciar demo**, en la barra superior.
 2. Agenda → **jue 17 dic** → cancelar a **PAC-200, 10:00**. Se libera el cupo y la app lleva a la pantalla de cupos.
@@ -121,23 +128,16 @@ Los criterios CA1–CA5 y los dos ejemplos adicionales se leen directamente de `
 
 ## Uso de IA y cómo la validé
 
-Usé **Claude (Anthropic)** como asistente de programación durante todo el desafío:
-- Análisis del enunciado y de los datos: detectó, por ejemplo, que R4 cruza especialidades y que los nombres del CSV no coinciden con la N°231.
-- Propuesta del modelo de datos y escritura del código y de las pruebas.
-- Borrador de este README.
+Usé **Claude (Anthropic)** como asistente de programación. Generó la mayor parte del código, las pruebas y el borrador de este README. Mi trabajo fue dirigir, revisar, ejecutar y decidir:
 
-Lo que decidí yo:
-- El problema a resolver y el stack.
-- El alcance y qué dejar fuera.
-- Cómo interpretar las reglas ambiguas, listado arriba.
-- La estructura del repositorio y los commits.
+- **Elegí el problema** comparando cuatro opciones según lo que podía construir y defender en el plazo, y elegí el stack (NestJS, Postgres, React), que es el que uso a diario.
+- **Avancé por etapas con commits revisados:** reglas → base de datos → API → interfaz → despliegue. Antes de cada commit revisé qué cambiaba.
+- **Revisé y acepté las interpretaciones** de las reglas ambiguas (listadas en "Decisiones y supuestos"). La IA las detectó al analizar los datos; por ejemplo, que R4 cruza especialidades y que los nombres del CSV no coinciden con la N°231.
+- **Lo ejecuté en mi entorno y lo desplegué en Render**: creé la base y el servicio web siguiendo la configuración que propuso la IA (Docker, misma región, variable `DATABASE_URL`, chequeo de salud), y resolví los problemas de entorno que aparecieron (versión de Node, credenciales de Docker, dependencias).
 
-**Cómo validé lo que generó la IA:**
-- **Pruebas como contrato.** Los criterios de aceptación se leen del JSON oficial del paquete, no de valores copiados a mano. Las reglas tienen casos borde explícitos: 60 y 59 minutos, día 90 y 91, cruce parcial de horarios.
-- **La base de datos como segunda línea.** Probé directamente contra Postgres que las restricciones rechazan lo que deben: box doble, oferta borrada, respuesta cambiada y segunda oferta pendiente.
-- **Ejecución real.** Corrí todo en mi equipo (Node 22, Docker) y recorrí el flujo completo en el navegador.
-- **Errores que encontramos y corregimos:**
-  - Una prueba del panel usaba una cita que sí liberaba cupo.
-  - Las pruebas de base de datos fallaban si corrían después de las e2e, porque asumían datos recién cargados. Ahora reinician la base.
-  - La columna de acciones descuadraba la tabla de la agenda.
-- **Limpieza de la plantilla.** Quité de la plantilla de NestJS un módulo que enviaba telemetría a un servicio externo.
+**Cómo validé lo generado:**
+- **Pruebas como contrato:** los criterios de aceptación se leen del JSON oficial del paquete, no de valores copiados a mano. Las reglas tienen casos borde explícitos (60 y 59 minutos, día 90 y 91, cruce parcial de horarios). Son 77 pruebas en total.
+- **La base de datos como segunda línea:** pruebas directas contra Postgres confirman que se rechaza un box doble, una oferta borrada, una respuesta cambiada y una segunda oferta pendiente.
+- **Ejecución real:** recorrí el flujo completo en local, en Docker y en la demo publicada.
+- **Errores encontrados y corregidos:** una prueba del panel usaba una cita que sí liberaba cupo; las pruebas de base de datos dependían del orden de ejecución; la tabla de la agenda se descuadraba; faltaba el `.dockerignore`, que dejaba entrar `node_modules` del Mac a la imagen.
+- **Limpieza de la plantilla:** quité un módulo de NestJS que enviaba telemetría a un servicio externo.
