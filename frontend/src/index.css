@@ -16,7 +16,12 @@
   --ok: #1f6b3a;
   --ok-claro: #e6f4ea;
   --radio: 8px;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   font-size: 15px;
   line-height: 1.45;
   color: var(--texto);
@@ -578,4 +583,49 @@ h4 {
     min-width: 0;
     width: 100%;
   }
+}
+
+/* Recordatorios */
+.insignia-nivel-alto {
+  background: var(--aviso-claro);
+  color: var(--aviso);
+  border: 1px solid #e8c77a;
+}
+.insignia-nivel-medio {
+  background: #eef1f3;
+  color: #35454e;
+  border: 1px solid var(--borde);
+}
+.insignia-nivel-bajo {
+  background: transparent;
+  color: var(--texto-suave);
+  border: 1px solid var(--borde);
+}
+.motivo-nivel {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+.recordado {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--ok);
+  font-weight: 600;
+}
+.fila-recordada td {
+  background: #fafbfb;
+}
+
+/* Reiniciar demo */
+.boton-reiniciar {
+  border: 1.5px solid var(--peligro);
+  color: var(--peligro);
+  background: var(--superficie);
+  font-weight: 600;
+}
+.boton-reiniciar:hover:not(:disabled) {
+  border-color: var(--peligro);
+  background: var(--peligro);
+  color: #fff;
 }
